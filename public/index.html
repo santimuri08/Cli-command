@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI COMMAND CENTER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ═══════════════════════════════════════════
+       DESIGN TOKENS
+       ═══════════════════════════════════════════ */
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface-2: #1a1a1a;
+      --surface-3: #222222;
+      --ink: #e8e8e8;
+      --ink-muted: #888888;
+      --accent: #ff3333;
+      --accent-glow: rgba(255, 51, 51, 0.15);
+      --green: #00ff88;
+      --green-glow: rgba(0, 255, 136, 0.1);
+      --yellow: #ffdd00;
+      --blue: #4488ff;
+      --border: 2px solid #333333;
+      --border-accent: 2px solid var(--accent);
+      --radius: 0px;
+      --font-display: 'Dela Gothic One', cursive;
+      --font-body: 'Outfit', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: var(--noise);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ═══════════════════════════════════════════
+       SCANLINE OVERLAY
+       ═══════════════════════════════════════════ */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.03) 2px,
+        rgba(0,0,0,0.03) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ═══════════════════════════════════════════
+       HEADER
+       ═══════════════════════════════════════════ */
+    .header {
+      position: relative;
+      z-index: 1;
+      padding: 32px 40px 24px;
+      border-bottom: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      background: var(--surface);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .logo-mark {
+      width: 48px;
+      height: 48px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .logo-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .logo-text h1 {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    .logo-text span {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .status-bar {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ═══════════════════════════════════════════
+       NAV TABS
+       ═══════════════════════════════════════════ */
+    .nav {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      border-bottom: var(--border);
+      background: var(--surface);
+      overflow-x: auto;
+    }
+
+    .nav-tab {
+      padding: 14px 28px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      background: transparent;
+      border: none;
+      border-right: var(--border);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .nav-tab:hover {
+      color: var(--ink);
+      background: var(--surface-2);
+    }
+
+    .nav-tab.active {
+      color: var(--accent);
+      background: var(--bg);
+    }
+
+    .nav-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .nav-tab .tab-icon {
+      margin-right: 8px;
+      font-style: normal;
+    }
+
+    /* ═══════════════════════════════════════════
+       MAIN LAYOUT
+       ═══════════════════════════════════════════ */
+    .main {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      min-height: calc(100vh - 120px);
+    }
+
+    @media (max-width: 1100px) {
+      .main {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-top: var(--border);
+        max-height: 400px;
+      }
+    }
+
+    /* ═══════════════════════════════════════════
+       PANELS (Tool Views)
+       ═══════════════════════════════════════════ */
+    .workspace {
+      padding: 32px 40px;
+      overflow-y: auto;
+    }
+
+    .panel {
+      display: none;
+      animation: fadeSlide 0.3s ease;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-header {
+      margin-bottom: 32px;
+    }
+
+    .panel-header h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      line-height: 1.1;
+    }
+
+    .panel-header p {
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      max-width: 600px;
+      line-height: 1.5;
+    }
+
+    /* ═══════════════════════════════════════════
+       FORM ELEMENTS
+       ═══════════════════════════════════════════ */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+
+    .form-input,
+    .form-textarea,
+    .form-select {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--surface-2);
+      border: var(--border);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .form-input:focus,
+    .form-textarea:focus,
+    .form-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 0 20px var(--accent-glow);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .form-select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    /* ═══════════════════════════════════════════
+       BUTTONS
+       ═══════════════════════════════════════════ */
+    .btn-execute {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 32px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-execute:hover {
+      background: #ff4444;
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+
+    .btn-execute:active {
+      transform: scale(0.98);
+    }
+
+    .btn-execute:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-execute .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: none;
+    }
+
+    .btn-execute.loading .spinner {
+      display: block;
+    }
+
+    .btn-execute.loading .btn-text {
+      opacity: 0.6;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ═══════════════════════════════════════════
+       RESULT AREA
+       ═══════════════════════════════════════════ */
+    .result-area {
+      margin-top: 32px;
+      display: none;
+    }
+
+    .result-area.visible {
+      display: block;
+      animation: fadeSlide 0.4s ease;
+    }
+
+    .result-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--green);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-label::before {
+      content: '▸';
+      color: var(--green);
+    }
+
+    .result-content {
+      background: var(--surface-2);
+      border: var(--border);
+      padding: 24px;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 500px;
+      overflow-y: auto;
+      font-family: var(--font-body);
+    }
+
+    .result-content h1, .result-content h2, .result-content h3 {
+      font-family: var(--font-display);
+      margin: 16px 0 8px;
+      font-size: 1rem;
+    }
+
+    .result-content strong { color: var(--yellow); }
+    .result-content code {
+      background: var(--surface-3);
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    .result-image {
+      margin-top: 16px;
+      border: var(--border);
+      max-width: 100%;
+    }
+
+    .result-image img {
+      display: block;
+      width: 100%;
+    }
+
+    .result-meta {
+      margin-top: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+    }
+
+    .result-sources {
+      margin-top: 16px;
+      border-top: var(--border);
+      padding-top: 16px;
+    }
+
+    .result-sources a {
+      display: block;
+      color: var(--blue);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      margin-bottom: 6px;
+      text-decoration: none;
+      word-break: break-all;
+    }
+
+    .result-sources a:hover {
+      color: var(--accent);
+    }
+
+    /* ═══════════════════════════════════════════
+       SCREENSHOT PREVIEW
+       ═══════════════════════════════════════════ */
+    .screenshot-preview {
+      margin-top: 16px;
+      border: var(--border-accent);
+      position: relative;
+    }
+
+    .screenshot-preview img {
+      display: block;
+      width: 100%;
+    }
+
+    .screenshot-preview .badge-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      background: var(--accent);
+      color: #fff;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    /* ═══════════════════════════════════════════
+       ERROR
+       ═══════════════════════════════════════════ */
+    .error-box {
+      background: rgba(255, 51, 51, 0.08);
+      border: 2px solid var(--accent);
+      padding: 16px 20px;
+      margin-top: 20px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--accent);
+      display: none;
+    }
+
+    .error-box.visible {
+      display: block;
+      animation: fadeSlide 0.3s ease;
+    }
+
+    /* ═══════════════════════════════════════════
+       SIDEBAR
+       ═══════════════════════════════════════════ */
+    .sidebar {
+      background: var(--surface);
+      border-left: var(--border);
+      padding: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-section {
+      border-bottom: var(--border);
+    }
+
+    .sidebar-header {
+      padding: 16px 20px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--ink-muted);
+      background: var(--surface-2);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sidebar-header:hover {
+      color: var(--ink);
+    }
+
+    .sidebar-body {
+      padding: 12px 20px 16px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--surface-3);
+      cursor: pointer;
+      transition: color 0.15s;
+    }
+
+    .file-item:last-child { border-bottom: none; }
+    .file-item:hover { color: var(--accent); }
+
+    .file-icon {
+      font-size: 0.7rem;
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .file-name {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-state {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      padding: 8px 0;
+      font-style: italic;
+    }
+
+    /* ═══════════════════════════════════════════
+       ACTIVITY LOG
+       ═══════════════════════════════════════════ */
+    .log-entry {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--surface-3);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+    }
+
+    .log-entry:last-child { border-bottom: none; }
+
+    .log-time {
+      color: var(--ink-muted);
+      margin-right: 8px;
+    }
+
+    .log-action {
+      color: var(--green);
+    }
+
+    .log-detail {
+      color: var(--ink);
+      display: block;
+      margin-top: 2px;
+      padding-left: 60px;
+      word-break: break-all;
+    }
+
+    /* ═══════════════════════════════════════════
+       CHECKBOX TOGGLE
+       ═══════════════════════════════════════════ */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .toggle-switch {
+      width: 36px;
+      height: 20px;
+      background: var(--surface-3);
+      border: 1px solid #444;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: var(--ink-muted);
+      top: 2px;
+      left: 2px;
+      transition: all 0.15s;
+    }
+
+    .toggle-switch.on {
+      border-color: var(--green);
+    }
+
+    .toggle-switch.on::after {
+      left: 18px;
+      background: var(--green);
+    }
+
+    .toggle-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* ═══════════════════════════════════════════
+       IMAGE GALLERY IN SIDEBAR
+       ═══════════════════════════════════════════ */
+    .image-thumb {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      border: var(--border);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .image-thumb:hover {
+      border-color: var(--accent);
+    }
+
+    /* ═══════════════════════════════════════════
+       LIGHTBOX
+       ═══════════════════════════════════════════ */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 10000;
+      display: none;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .lightbox.visible {
+      display: grid;
+    }
+
+    .lightbox img {
+      max-width: 90vw;
+      max-height: 90vh;
+      border: var(--border-accent);
+    }
+
+    /* ═══════════════════════════════════════════
+       RESPONSIVE
+       ═══════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .header { padding: 20px; flex-wrap: wrap; }
+      .workspace { padding: 20px; }
+      .form-row, .form-row-3 { grid-template-columns: 1fr; }
+      .status-bar { display: none; }
+      .nav-tab { padding: 12px 16px; font-size: 0.68rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════ HEADER ═══════ -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-mark">AI</div>
+      <div class="logo-text">
+        <h1>Command Center</h1>
+        <span>AI Toolkit v0.1.0</span>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div class="status-dot"></div>
+      <span>SYSTEM ONLINE</span>
+      <span>·</span>
+      <span id="clock"></span>
+    </div>
+  </header>
+
+  <!-- ═══════ NAV ═══════ -->
+  <nav class="nav">
+    <button class="nav-tab active" data-panel="search">
+      <i class="tab-icon">🔍</i>WEB SEARCH
+    </button>
+    <button class="nav-tab" data-panel="image">
+      <i class="tab-icon">🎨</i>IMAGE GEN
+    </button>
+    <button class="nav-tab" data-panel="gemini">
+      <i class="tab-icon">💬</i>GEMINI
+    </button>
+    <button class="nav-tab" data-panel="screenshot">
+      <i class="tab-icon">📸</i>SCREENSHOT
+    </button>
+  </nav>
+
+  <!-- ═══════ MAIN ═══════ -->
+  <div class="main">
+    <div class="workspace">
+
+      <!-- ─── WEB SEARCH PANEL ─── -->
+      <div class="panel active" id="panel-search">
+        <div class="panel-header">
+          <h2>Web Search</h2>
+          <p>Search the web using OpenAI's Responses API. Results include citations and are saved to your references folder.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Search Query</label>
+          <input class="form-input" id="search-query" type="text" placeholder="e.g. latest React 19 features" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Model</label>
+          <select class="form-select" id="search-model">
+            <option value="gpt-4o-mini">gpt-4o-mini (fast, cheap)</option>
+            <option value="gpt-4o">gpt-4o (better quality)</option>
+          </select>
+        </div>
+
+        <button class="btn-execute" id="search-btn" onclick="doWebSearch()">
+          <span class="spinner"></span>
+          <span class="btn-text">EXECUTE SEARCH</span>
+        </button>
+
+        <div class="error-box" id="search-error"></div>
+
+        <div class="result-area" id="search-result">
+          <div class="result-label">Search Results</div>
+          <div class="result-content" id="search-result-text"></div>
+          <div class="result-sources" id="search-sources"></div>
+          <div class="result-meta" id="search-meta"></div>
+        </div>
+      </div>
+
+      <!-- ─── IMAGE GEN PANEL ─── -->
+      <div class="panel" id="panel-image">
+        <div class="panel-header">
+          <h2>Image Generate</h2>
+          <p>Generate images with OpenAI's GPT-Image model. Images are saved to your images folder and displayed here.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Image Prompt</label>
+          <textarea class="form-textarea" id="image-prompt" placeholder="e.g. A cinematic lighthouse in a storm, dramatic lighting, oil painting style"></textarea>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label class="form-label">Size</label>
+            <select class="form-select" id="image-size">
+              <option value="1024x1024">1024×1024</option>
+              <option value="1024x1536">1024×1536 (portrait)</option>
+              <option value="1536x1024">1536×1024 (landscape)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quality</label>
+            <select class="form-select" id="image-quality">
+              <option value="auto">Auto</option>
+              <option value="low">Low (~5¢)</option>
+              <option value="medium">Medium (~10¢)</option>
+              <option value="high">High (~25¢)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Model</label>
+            <select class="form-select" id="image-model">
+              <option value="gpt-image-1">gpt-image-1</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-execute" id="image-btn" onclick="doImageGenerate()">
+          <span class="spinner"></span>
+          <span class="btn-text">GENERATE IMAGE</span>
+        </button>
+
+        <div class="error-box" id="image-error"></div>
+
+        <div class="result-area" id="image-result">
+          <div class="result-label">Generated Image</div>
+          <div class="result-image" id="image-result-img"></div>
+          <div class="result-meta" id="image-meta"></div>
+        </div>
+      </div>
+
+      <!-- ─── GEMINI PANEL ─── -->
+      <div class="panel" id="panel-gemini">
+        <div class="panel-header">
+          <h2>Gemini</h2>
+          <p>Send prompts and optional images to Google Gemini. Responses are saved to the AI feedback folder.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Prompt</label>
+          <textarea class="form-textarea" id="gemini-prompt" placeholder="e.g. Analyze this image and describe the design patterns used"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Attach Image (optional)</label>
+          <input class="form-input" id="gemini-file" type="file" accept="image/*" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Model</label>
+          <select class="form-select" id="gemini-model">
+            <option value="gemini-2.0-flash">gemini-2.0-flash (fast)</option>
+            <option value="gemini-2.5-pro-preview-05-06">gemini-2.5-pro (advanced)</option>
+          </select>
+        </div>
+
+        <button class="btn-execute" id="gemini-btn" onclick="doGemini()">
+          <span class="spinner"></span>
+          <span class="btn-text">SEND TO GEMINI</span>
+        </button>
+
+        <div class="error-box" id="gemini-error"></div>
+
+        <div class="result-area" id="gemini-result">
+          <div class="result-label">Gemini Response</div>
+          <div class="result-content" id="gemini-result-text"></div>
+          <div class="result-meta" id="gemini-meta"></div>
+        </div>
+      </div>
+
+      <!-- ─── SCREENSHOT PANEL ─── -->
+      <div class="panel" id="panel-screenshot">
+        <div class="panel-header">
+          <h2>Screenshot Feedback</h2>
+          <p>Capture a website screenshot with Playwright and get expert UI/UX design feedback from Gemini.</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Website URL</label>
+          <input class="form-input" id="screenshot-url" type="url" placeholder="https://example.com" />
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label class="form-label">Width</label>
+            <input class="form-input" id="screenshot-width" type="number" value="1280" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Height</label>
+            <input class="form-input" id="screenshot-height" type="number" value="720" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Model</label>
+            <select class="form-select" id="screenshot-model">
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-2.5-pro-preview-05-06">gemini-2.5-pro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-switch" id="screenshot-fullpage" onclick="this.classList.toggle('on')"></div>
+          <span class="toggle-label">Full Page Capture</span>
+        </div>
+
+        <button class="btn-execute" id="screenshot-btn" onclick="doScreenshot()">
+          <span class="spinner"></span>
+          <span class="btn-text">CAPTURE & ANALYZE</span>
+        </button>
+
+        <div class="error-box" id="screenshot-error"></div>
+
+        <div class="result-area" id="screenshot-result">
+          <div class="result-label">Screenshot</div>
+          <div class="screenshot-preview" id="screenshot-preview"></div>
+          <div class="result-label" style="margin-top:24px;">Design Feedback</div>
+          <div class="result-content" id="screenshot-feedback-text"></div>
+          <div class="result-meta" id="screenshot-meta"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ═══════ SIDEBAR ═══════ -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-header" onclick="toggleSidebar(this)">
+          <span>📁 Generated Images</span>
+          <span>▾</span>
+        </div>
+        <div class="sidebar-body" id="sidebar-images">
+          <div class="empty-state">No images yet</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-header" onclick="toggleSidebar(this)">
+          <span>📄 References</span>
+          <span>▾</span>
+        </div>
+        <div class="sidebar-body" id="sidebar-refs">
+          <div class="empty-state">No references yet</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section" style="flex:1;">
+        <div class="sidebar-header">
+          <span>⚡ Activity Log</span>
+          <span id="log-count">0</span>
+        </div>
+        <div class="sidebar-body" id="activity-log">
+          <div class="empty-state">Waiting for commands...</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ═══════ LIGHTBOX ═══════ -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Full size" />
+  </div>
+
+  <script>
+    // ──────────────────────────────────────────
+    // CLOCK
+    // ──────────────────────────────────────────
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', { hour12: false });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ──────────────────────────────────────────
+    // NAV TABS
+    // ──────────────────────────────────────────
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`panel-${tab.dataset.panel}`).classList.add('active');
+      });
+    });
+
+    // ──────────────────────────────────────────
+    // SIDEBAR TOGGLE
+    // ──────────────────────────────────────────
+    function toggleSidebar(header) {
+      const body = header.nextElementSibling;
+      body.style.display = body.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // ──────────────────────────────────────────
+    // ACTIVITY LOG
+    // ──────────────────────────────────────────
+    let logCount = 0;
+    function addLog(action, detail) {
+      logCount++;
+      document.getElementById('log-count').textContent = logCount;
+      const log = document.getElementById('activity-log');
+      if (log.querySelector('.empty-state')) log.innerHTML = '';
+
+      const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">${time}</span><span class="log-action">${action}</span><span class="log-detail">${detail}</span>`;
+      log.prepend(entry);
+    }
+
+    // ──────────────────────────────────────────
+    // LOADING STATE
+    // ──────────────────────────────────────────
+    function setLoading(btnId, loading) {
+      const btn = document.getElementById(btnId);
+      if (loading) {
+        btn.classList.add('loading');
+        btn.disabled = true;
+      } else {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+      }
+    }
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = '⚠ ' + msg;
+      el.classList.add('visible');
+    }
+
+    function hideError(id) {
+      document.getElementById(id).classList.remove('visible');
+    }
+
+    // ──────────────────────────────────────────
+    // LIGHTBOX
+    // ──────────────────────────────────────────
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox').classList.add('visible');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('visible');
+    }
+
+    // ──────────────────────────────────────────
+    // REFRESH SIDEBAR
+    // ──────────────────────────────────────────
+    async function refreshImages() {
+      try {
+        const res = await fetch('/api/images');
+        const data = await res.json();
+        const container = document.getElementById('sidebar-images');
+        if (!data.images || data.images.length === 0) {
+          container.innerHTML = '<div class="empty-state">No images yet</div>';
+          return;
+        }
+        container.innerHTML = data.images.map(img =>
+          `<img class="image-thumb" src="${img.url}" alt="${img.name}" title="${img.name}" onclick="openLightbox('${img.url}')" />`
+        ).join('');
+      } catch (e) { /* silent */ }
+    }
+
+    async function refreshRefs() {
+      try {
+        const res = await fetch('/api/references');
+        const data = await res.json();
+        const container = document.getElementById('sidebar-refs');
+        if (!data.references || data.references.length === 0) {
+          container.innerHTML = '<div class="empty-state">No references yet</div>';
+          return;
+        }
+        container.innerHTML = data.references.map(ref =>
+          `<div class="file-item" onclick="window.open('${ref.path}', '_blank')">
+            <span class="file-icon">📄</span>
+            <span class="file-name">${ref.name}</span>
+          </div>`
+        ).join('');
+      } catch (e) { /* silent */ }
+    }
+
+    // Initial load
+    refreshImages();
+    refreshRefs();
+
+    // ──────────────────────────────────────────
+    // SIMPLE MARKDOWN RENDER
+    // ──────────────────────────────────────────
+    function renderMarkdown(text) {
+      return text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`(.*?)`/g, '<code>$1</code>')
+        .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+        .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+        .replace(/\n/g, '<br>');
+    }
+
+    // ──────────────────────────────────────────
+    // WEB SEARCH
+    // ──────────────────────────────────────────
+    async function doWebSearch() {
+      const query = document.getElementById('search-query').value.trim();
+      if (!query) return;
+
+      hideError('search-error');
+      setLoading('search-btn', true);
+      addLog('WEB-SEARCH', query);
+
+      try {
+        const res = await fetch('/api/web-search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query,
+            model: document.getElementById('search-model').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        document.getElementById('search-result-text').innerHTML = renderMarkdown(data.text);
+
+        // Sources
+        const srcEl = document.getElementById('search-sources');
+        if (data.annotations && data.annotations.length > 0) {
+          const seen = new Set();
+          srcEl.innerHTML = '<div class="result-label" style="margin-top:0">Sources</div>' +
+            data.annotations
+              .filter(a => { if (seen.has(a.url)) return false; seen.add(a.url); return true; })
+              .map(a => `<a href="${a.url}" target="_blank">${a.title || a.url}</a>`)
+              .join('');
+        } else {
+          srcEl.innerHTML = '';
+        }
+
+        document.getElementById('search-meta').textContent = `Saved to: ${data.savedTo}`;
+        document.getElementById('search-result').classList.add('visible');
+        addLog('COMPLETE', 'Search results received');
+        refreshRefs();
+      } catch (err) {
+        showError('search-error', err.message);
+        addLog('ERROR', err.message);
+      } finally {
+        setLoading('search-btn', false);
+      }
+    }
+
+    // ──────────────────────────────────────────
+    // IMAGE GENERATE
+    // ──────────────────────────────────────────
+    async function doImageGenerate() {
+      const prompt = document.getElementById('image-prompt').value.trim();
+      if (!prompt) return;
+
+      hideError('image-error');
+      setLoading('image-btn', true);
+      addLog('IMAGE-GEN', prompt.substring(0, 80));
+
+      try {
+        const res = await fetch('/api/image-generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt,
+            model: document.getElementById('image-model').value,
+            size: document.getElementById('image-size').value,
+            quality: document.getElementById('image-quality').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        document.getElementById('image-result-img').innerHTML =
+          `<img src="${data.url}" alt="Generated image" onclick="openLightbox('${data.url}')" style="cursor:pointer" />`;
+
+        let meta = `Saved to: ${data.savedTo}`;
+        if (data.revisedPrompt) meta += `\nRevised prompt: ${data.revisedPrompt}`;
+        document.getElementById('image-meta').textContent = meta;
+
+        document.getElementById('image-result').classList.add('visible');
+        addLog('COMPLETE', 'Image generated');
+        refreshImages();
+      } catch (err) {
+        showError('image-error', err.message);
+        addLog('ERROR', err.message);
+      } finally {
+        setLoading('image-btn', false);
+      }
+    }
+
+    // ──────────────────────────────────────────
+    // GEMINI
+    // ──────────────────────────────────────────
+    async function doGemini() {
+      const prompt = document.getElementById('gemini-prompt').value.trim();
+      if (!prompt) return;
+
+      hideError('gemini-error');
+      setLoading('gemini-btn', true);
+      addLog('GEMINI', prompt.substring(0, 80));
+
+      try {
+        const media = [];
+        const fileInput = document.getElementById('gemini-file');
+        if (fileInput.files.length > 0) {
+          const file = fileInput.files[0];
+          const base64 = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result.split(',')[1]);
+            reader.readAsDataURL(file);
+          });
+          media.push({ mimeType: file.type, data: base64 });
+        }
+
+        const res = await fetch('/api/gemini', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt,
+            model: document.getElementById('gemini-model').value,
+            media
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        document.getElementById('gemini-result-text').innerHTML = renderMarkdown(data.text);
+        document.getElementById('gemini-meta').textContent = `Saved to: ${data.savedTo}`;
+        document.getElementById('gemini-result').classList.add('visible');
+        addLog('COMPLETE', 'Gemini response received');
+        refreshRefs();
+      } catch (err) {
+        showError('gemini-error', err.message);
+        addLog('ERROR', err.message);
+      } finally {
+        setLoading('gemini-btn', false);
+      }
+    }
+
+    // ──────────────────────────────────────────
+    // SCREENSHOT FEEDBACK
+    // ──────────────────────────────────────────
+    async function doScreenshot() {
+      const url = document.getElementById('screenshot-url').value.trim();
+      if (!url) return;
+
+      hideError('screenshot-error');
+      setLoading('screenshot-btn', true);
+      addLog('SCREENSHOT', url);
+
+      try {
+        const fullPage = document.getElementById('screenshot-fullpage').classList.contains('on');
+
+        const res = await fetch('/api/screenshot-feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url,
+            model: document.getElementById('screenshot-model').value,
+            width: parseInt(document.getElementById('screenshot-width').value),
+            height: parseInt(document.getElementById('screenshot-height').value),
+            fullPage
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        document.getElementById('screenshot-preview').innerHTML =
+          `<span class="badge-overlay">CAPTURED</span><img src="${data.screenshotUrl}" alt="Screenshot" onclick="openLightbox('${data.screenshotUrl}')" style="cursor:pointer" />`;
+        document.getElementById('screenshot-feedback-text').innerHTML = renderMarkdown(data.feedback);
+        document.getElementById('screenshot-meta').textContent = `Saved to: ${data.savedTo}`;
+        document.getElementById('screenshot-result').classList.add('visible');
+        addLog('COMPLETE', 'Screenshot feedback received');
+        refreshImages();
+        refreshRefs();
+      } catch (err) {
+        showError('screenshot-error', err.message);
+        addLog('ERROR', err.message);
+      } finally {
+        setLoading('screenshot-btn', false);
+      }
+    }
+
+    // ──────────────────────────────────────────
+    // KEYBOARD SHORTCUT: Enter to submit
+    // ──────────────────────────────────────────
+    document.getElementById('search-query').addEventListener('keydown', e => {
+      if (e.key === 'Enter') doWebSearch();
+    });
+    document.getElementById('screenshot-url').addEventListener('keydown', e => {
+      if (e.key === 'Enter') doScreenshot();
+    });
+  </script>
+</body>
+</html>
